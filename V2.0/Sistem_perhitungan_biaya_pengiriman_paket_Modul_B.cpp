@@ -123,7 +123,7 @@ public:
     string jenisLayanan() const override { return "Prioritas"; }
 };
 
-// Menyimpan data beberapa paket dan status pengiriman
+// penyimpanan paket dan status pengiriman
 class PengirimanManager {
 private:
     vector<unique_ptr<Paket> > daftarPaket;
@@ -208,6 +208,7 @@ int main() {
     }
 
     RekapPengiriman rekap;
+    PengirimanManager manager;
     const double tarifZonaA = 8000;
     const double tarifZonaB = 12000;
     const double tarifZonaC = 18000;
@@ -347,6 +348,16 @@ int main() {
         cout << "Biaya tambahan pelayanan: Rp " << biaya_tambahan << endl;
         cout << "Biaya asuransi: Rp " << biaya_asuransi << endl;
         cout << "Total biaya: Rp " << total_biaya << endl;
+
+        if (jenis_pelayanan == 1) {
+            manager.tambahPaket(new PaketReguler(nomor_paket, nilai_barang,
+                berat_aktual, panjang, lebar, tinggi, zona_tujuan,
+                pilihan_asuransi == 'Y'));
+        } else {
+            manager.tambahPaket(new PaketPrioritas(nomor_paket, nilai_barang,
+                berat_aktual, panjang, lebar, tinggi, zona_tujuan,
+                pilihan_asuransi == 'Y'));
+        }
     }
 
     cout << "\n========== REKAPITULASI PENGIRIMAN ==========" << endl;
@@ -364,6 +375,8 @@ int main() {
     cout << "Paket dengan biaya tertinggi: "
          << rekap.nomorPaketBiayaTertinggi << " (Rp "
          << rekap.biayaTertinggi << ")" << endl;
+
+    manager.jalankanMenu();
 
     return 0;
 }
