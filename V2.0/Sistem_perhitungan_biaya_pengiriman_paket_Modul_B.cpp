@@ -108,6 +108,96 @@ public:
     }
     string jenisLayanan() const override { return "Reguler"; }
 };
+// Child class: tambahan biaya prioritas 40%
+class PaketPrioritas : public Paket {
+protected:
+    double biayaTambahan(double biayaDasarPaket) const override {
+        return 0.40 * biayaDasarPaket;
+    }
+public:
+    PaketPrioritas(const string& nomor, double nilai, double berat, double p,
+                   double l, double t, char z, bool asuransi)
+        : Paket(nomor, nilai, berat, p, l, t, z, asuransi) {
+        hitungTotalBiaya();
+    }
+    string jenisLayanan() const override { return "Prioritas"; }
+};
+
+// Menyimpan data beberapa paket dan status pengiriman
+class PengirimanManager {
+private:
+    vector<unique_ptr<Paket> > daftarPaket;
+
+    Paket* cariPaket(const string& nomor) const {
+        for (size_t i = 0; i < daftarPaket.size(); ++i) {
+            if (daftarPaket[i]->getNomor() == nomor) return daftarPaket[i].get();
+        }
+        return nullptr;
+    }
+
+public:
+    void tambahPaket(Paket* paket) { daftarPaket.push_back(unique_ptr<Paket>(paket)); }
+
+    void tampilkanSemua() const {
+        cout << "\n" << left << setw(12) << "No. Paket" << setw(11) << "Layanan"
+             << setw(6) << "Zona" << setw(13) << "Status" << right
+             << setw(16) << "Total Biaya (Rp)" << endl;
+        cout << string(58, '-') << endl;
+        for (size_t i = 0; i < daftarPaket.size(); ++i) {
+            const Paket& p = *daftarPaket[i];
+            cout << left << setw(12) << p.getNomor() << setw(11)
+                 << p.jenisLayanan() << setw(6) << p.getZona() << setw(13)
+                 << statusKeString(p.getStatus()) << right << setw(16)
+                 << p.getTotalBiaya() << endl;
+        }
+    }
+
+    void jalankanMenu() {
+        int pilihan = -1;
+        do {
+            cout << "\n===== MANAJEMEN PENGIRIMAN PAKET =====" << endl;
+            cout << "1. Tampilkan semua paket" << endl;
+            cout << "2. Detail paket" << endl;
+            cout << "3. Ubah status pengiriman" << endl;
+            cout << "0. Keluar" << endl;
+            cout << "Pilih menu: ";
+            if (!(cin >> pilihan)) {
+                if (cin.eof()) break;
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                pilihan = -1;
+                continue;
+            }
+            if (pilihan == 1) {
+                tampilkanSemua();
+            } else if (pilihan == 2 || pilihan == 3) {
+                string nomor;
+                cout << "Masukkan Nomor Paket: ";
+                cin >> nomor;
+                Paket* p = cariPaket(nomor);
+                if (p == nullptr) {
+                    cout << "Paket tidak ditemukan." << endl;
+                } else if (pilihan == 2) {
+                    p->tampilkanRincian();
+                } else {
+                    cout << "Status saat ini: " << statusKeString(p->getStatus()) << endl;
+                    cout << "1. Diproses  2. Dikirim  3. Terkirim  4. Dibatalkan" << endl;
+                    cout << "Pilih status baru: ";
+                    int s;
+                    if (cin >> s && s >= 1 && s <= 4) {
+                        p->setStatus(static_cast<StatusPengiriman>(s - 1));
+                        cout << "Status diubah menjadi "
+                             << statusKeString(p->getStatus()) << "." << endl;
+                    } else {
+                        cin.clear();
+                        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                        cout << "Pilihan status tidak valid." << endl;
+                    }
+                }
+            }
+        } while (pilihan != 0);
+    }
+};
 
 int main() {
     int jumlah_paket;
