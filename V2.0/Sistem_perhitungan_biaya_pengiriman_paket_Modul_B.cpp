@@ -86,7 +86,34 @@ public:
     double getTotalBiaya() const { return totalBiaya; }
     StatusPengiriman getStatus() const { return status; }
     void setStatus(StatusPengiriman s) { status = s; }
-    
+
+     
+    double getBeratAktual() const { return beratAktual; }
+    bool menggunakanBeratVolumetrik() const { return beratVolumetrik() > beratAktual; }
+
+     // Fitur : tampilkan berat volumetrik dan berat tagihan dan tampilkan rincian biaya
+    void tampilkanBerat() const {
+        cout << "\n--- Berat Paket " << nomorPaket << " ---" << endl;
+        cout << "Berat aktual: " << beratAktual << " kg" << endl;
+        cout << "Dimensi (P x L x T): " << panjang << " x " << lebar
+             << " x " << tinggi << " cm" << endl;
+        cout << "Berat volumetrik: " << beratVolumetrik() << " kg" << endl;
+        cout << "Berat tagihan: " << beratTagihan() << " kg" << endl;
+        cout << "Dasar penagihan: "
+             << (menggunakanBeratVolumetrik() ? "Berat volumetrik" : "Berat aktual")
+             << endl;
+    }
+
+    void tampilkanBiaya() const {
+        cout << "\n--- Rincian Biaya Paket " << nomorPaket << " ---" << endl;
+        cout << "Jenis layanan: " << jenisLayanan() << endl;
+        cout << "Zona tujuan: " << zona << endl;
+        cout << "Berat tagihan: " << beratTagihan() << " kg" << endl;
+        cout << "Biaya dasar: Rp " << biayaDasar() << endl;
+        cout << "Biaya tambahan pelayanan: Rp " << biayaLayanan() << endl;
+        cout << "Biaya asuransi: Rp " << biayaAsuransi() << endl;
+        cout << "Total biaya: Rp " << totalBiaya << endl;
+    }
 
     void tampilkanRincian() const {
         cout << "\n--- Detail Paket " << nomorPaket << " ---" << endl;
