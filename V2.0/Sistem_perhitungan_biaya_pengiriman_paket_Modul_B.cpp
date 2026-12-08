@@ -367,27 +367,42 @@ public:
         cout << "\nPaket dengan biaya tertinggi: " << tertinggi->getNomor()
              << " (Rp " << tertinggi->getTotalBiaya() << ")" << endl;
     }
-    void tampilkanSemua() const {
+
+
+    // filterStatus = -1 menampilkan semua; 0..3 menampilkan status tertentu
+    void tampilkanSemua(int filterStatus = -1) const {
         cout << "\n" << left << setw(12) << "No. Paket" << setw(11) << "Layanan"
              << setw(6) << "Zona" << setw(13) << "Status" << right
              << setw(16) << "Total Biaya (Rp)" << endl;
         cout << string(58, '-') << endl;
+        int jumlah = 0;
         for (size_t i = 0; i < daftarPaket.size(); ++i) {
             const Paket& p = *daftarPaket[i];
+            if (filterStatus != -1 && static_cast<int>(p.getStatus()) != filterStatus)
+                continue;
+            ++jumlah;
             cout << left << setw(12) << p.getNomor() << setw(11)
                  << p.jenisLayanan() << setw(6) << p.getZona() << setw(13)
                  << statusKeString(p.getStatus()) << right << setw(16)
                  << p.getTotalBiaya() << endl;
         }
+        if (jumlah == 0) cout << "(Tidak ada paket)" << endl;
     }
 
+// Menu utama berisi 8 fitur wajib
     void jalankanMenu() {
         int pilihan = -1;
         do {
-            cout << "\n===== MANAJEMEN PENGIRIMAN PAKET =====" << endl;
-            cout << "1. Tampilkan semua paket" << endl;
-            cout << "2. Detail paket" << endl;
-            cout << "3. Ubah status pengiriman" << endl;
+            cout << "\n===== SISTEM PERHITUNGAN BIAYA PENGIRIMAN PAKET =====" << endl;
+            cout << "1. Menambahkan paket" << endl;
+            cout << "2. Menghitung berat volumetrik dan berat tagihan" << endl;
+            cout << "3. Menghitung biaya" << endl;
+            cout << "4. Mencari nomor paket" << endl;
+            cout << "5. Mengubah status pengiriman" << endl;
+            cout << "6. Menampilkan berdasarkan status" << endl;
+            cout << "7. Menghitung jumlah per zona, total berat, dan pendapatan" << endl;
+            cout << "8. Menentukan biaya tertinggi" << endl;
+            cout << "9. Tampilkan semua paket" << endl;
             cout << "0. Keluar" << endl;
             cout << "Pilih menu: ";
             if (!(cin >> pilihan)) {
@@ -395,34 +410,21 @@ public:
                 cin.clear();
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 pilihan = -1;
+                cout << "Input tidak valid." << endl;
                 continue;
             }
-            if (pilihan == 1) {
-                tampilkanSemua();
-            } else if (pilihan == 2 || pilihan == 3) {
-                string nomor;
-                cout << "Masukkan Nomor Paket: ";
-                cin >> nomor;
-                Paket* p = cariPaket(nomor);
-                if (p == nullptr) {
-                    cout << "Paket tidak ditemukan." << endl;
-                } else if (pilihan == 2) {
-                    p->tampilkanRincian();
-                } else {
-                    cout << "Status saat ini: " << statusKeString(p->getStatus()) << endl;
-                    cout << "1. Diproses  2. Dikirim  3. Terkirim  4. Dibatalkan" << endl;
-                    cout << "Pilih status baru: ";
-                    int s;
-                    if (cin >> s && s >= 1 && s <= 4) {
-                        p->setStatus(static_cast<StatusPengiriman>(s - 1));
-                        cout << "Status diubah menjadi "
-                             << statusKeString(p->getStatus()) << "." << endl;
-                    } else {
-                        cin.clear();
-                        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                        cout << "Pilihan status tidak valid." << endl;
-                    }
-                }
+            switch (pilihan) {
+                case 1: tambahPaketBaru(); break;
+                case 2: menuHitungBerat(); break;
+                case 3: menuHitungBiaya(); break;
+                case 4: menuCariPaket(); break;
+                case 5: menuUbahStatus(); break;
+                case 6: menuTampilkanBerdasarkanStatus(); break;
+                case 7: menuRekapitulasi(); break;
+                case 8: menuBiayaTertinggi(); break;
+                case 9: tampilkanSemua(); break;
+                case 0: cout << "Terima kasih." << endl; break;
+                default: cout << "Menu tidak tersedia." << endl;
             }
         } while (pilihan != 0);
     }
