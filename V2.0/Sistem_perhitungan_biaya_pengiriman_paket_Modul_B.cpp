@@ -153,6 +153,17 @@ public:
     string jenisLayanan() const override { return "Prioritas"; }
 };
 
+// Helper input: membaca angka, gagal jika bukan angka / negatif / (nol bila tidak boleh)
+bool bacaAngka(const string& label, double& nilai, bool bolehNol) {
+    cout << label;
+    if (!(cin >> nilai) || !isfinite(nilai) || nilai < 0 || (!bolehNol && nilai == 0)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return false;
+    }
+    return true;
+}
+
 // penyimpanan paket dan status pengiriman
 class PengirimanManager {
 private:
