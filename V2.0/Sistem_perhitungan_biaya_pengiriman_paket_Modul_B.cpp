@@ -7,8 +7,10 @@
 #include <limits>
 #include <memory>
 #include <vector>
-
+ 
 using namespace std;
+
+
 struct RekapPengiriman {
     int zonaA = 0;
     int zonaB = 0;
@@ -84,6 +86,7 @@ public:
     double getTotalBiaya() const { return totalBiaya; }
     StatusPengiriman getStatus() const { return status; }
     void setStatus(StatusPengiriman s) { status = s; }
+    
 
     void tampilkanRincian() const {
         cout << "\n--- Detail Paket " << nomorPaket << " ---" << endl;
