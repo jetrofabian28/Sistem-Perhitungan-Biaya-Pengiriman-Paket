@@ -188,7 +188,185 @@ private:
 
 public:
     void tambahPaket(Paket* paket) { daftarPaket.push_back(unique_ptr<Paket>(paket)); }
+   // Fitur 1: menambahkan paket (input data dipindahkan dari main)
+    void tambahPaketBaru() {
+        string nomor_paket;
+        double nilai_barang, berat_aktual, panjang, lebar, tinggi;
+        char zona_tujuan, pilihan_asuransi;
+        int jenis_pelayanan;
 
+        cout << "\n=== Tambah Paket Baru ===" << endl;
+        cout << "Masukkan Nomor Paket: ";
+        if (!(cin >> nomor_paket)) {
+            cin.clear();
+            cout << "Nomor paket tidak valid." << endl;
+            return;
+        }
+        if (cariPaket(nomor_paket) != nullptr) {
+            cout << "Nomor paket sudah terdaftar." << endl;
+            return;
+        }
+        if (!bacaAngka("Masukkan nilai Barang (Rp): ", nilai_barang, true)) {
+            cout << "Nilai barang harus berupa angka yang tidak negatif." << endl;
+            return;
+        }
+        if (!bacaAngka("Masukkan Berat Aktual (kg): ", berat_aktual, false)) {
+            cout << "Berat aktual harus berupa angka lebih dari 0." << endl;
+            return;
+        }
+        if (!bacaAngka("Masukkan Panjang (cm): ", panjang, false)) {
+            cout << "Panjang harus berupa angka lebih dari 0." << endl;
+            return;
+        }
+        if (!bacaAngka("Masukkan Lebar (cm): ", lebar, false)) {
+            cout << "Lebar harus berupa angka lebih dari 0." << endl;
+            return;
+        }
+        if (!bacaAngka("Masukkan Tinggi (cm): ", tinggi, false)) {
+            cout << "Tinggi harus berupa angka lebih dari 0." << endl;
+            return;
+        }
+
+        cout << "Masukkan Zona Tujuan (A/B/C): ";
+        if (!(cin >> zona_tujuan)) {
+            cin.clear();
+            cout << "Zona tujuan tidak valid." << endl;
+            return;
+        }
+        zona_tujuan = static_cast<char>(toupper(static_cast<unsigned char>(zona_tujuan)));
+        if (zona_tujuan != 'A' && zona_tujuan != 'B' && zona_tujuan != 'C') {
+            cout << "Zona tujuan harus A, B, atau C." << endl;
+            return;
+        }
+
+        cout << "Jenis Pelayanan (1. Reguler, 2. Prioritas): ";
+        if (!(cin >> jenis_pelayanan) || (jenis_pelayanan != 1 && jenis_pelayanan != 2)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Jenis pelayanan harus 1 (Reguler) atau 2 (Prioritas)." << endl;
+            return;
+        }
+
+        cout << "Apakah ingin menggunakan asuransi? (Y/N): ";
+        if (!(cin >> pilihan_asuransi)) {
+            cin.clear();
+            cout << "Pilihan asuransi tidak valid." << endl;
+            return;
+        }
+        pilihan_asuransi = static_cast<char>(toupper(static_cast<unsigned char>(pilihan_asuransi)));
+        if (pilihan_asuransi != 'Y' && pilihan_asuransi != 'N') {
+            cout << "Pilihan asuransi harus Y atau N." << endl;
+            return;
+        }
+
+        if (jenis_pelayanan == 1) {
+            tambahPaket(new PaketReguler(nomor_paket, nilai_barang, berat_aktual,
+                panjang, lebar, tinggi, zona_tujuan, pilihan_asuransi == 'Y'));
+        } else {
+            tambahPaket(new PaketPrioritas(nomor_paket, nilai_barang, berat_aktual,
+                panjang, lebar, tinggi, zona_tujuan, pilihan_asuransi == 'Y'));
+        }
+        cout << "Paket " << nomor_paket << " berhasil ditambahkan." << endl;
+    }
+
+    // Fitur 2: berat volumetrik dan berat tagihan
+    void menuHitungBerat() const {
+        Paket* p = mintaDanCariPaket();
+        if (p != nullptr) p->tampilkanBerat();
+    }
+
+    // Fitur 3: hitung biaya
+    void menuHitungBiaya() const {
+        Paket* p = mintaDanCariPaket();
+        if (p != nullptr) p->tampilkanBiaya();
+    }
+
+    // Fitur 4: cari nomor paket
+    void menuCariPaket() const {
+        Paket* p = mintaDanCariPaket();
+        if (p != nullptr) p->tampilkanRincian();
+    }
+
+    // Fitur 5: ubah status pengiriman
+    void menuUbahStatus() {
+        Paket* p = mintaDanCariPaket();
+        if (p == nullptr) return;
+        cout << "Status saat ini: " << statusKeString(p->getStatus()) << endl;
+        cout << "1. Diproses  2. Dikirim  3. Terkirim  4. Dibatalkan" << endl;
+        cout << "Pilih status baru: ";
+        int s;
+        if (cin >> s && s >= 1 && s <= 4) {
+            p->setStatus(static_cast<StatusPengiriman>(s - 1));
+            cout << "Status diubah menjadi " << statusKeString(p->getStatus()) << "." << endl;
+        } else {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Pilihan status tidak valid." << endl;
+        }
+    }
+
+    // Fitur 6: tampilkan berdasarkan status
+    void menuTampilkanBerdasarkanStatus() const {
+        cout << "1. Diproses  2. Dikirim  3. Terkirim  4. Dibatalkan" << endl;
+        cout << "Pilih status yang ditampilkan: ";
+        int s;
+        if (cin >> s && s >= 1 && s <= 4) {
+            tampilkanSemua(s - 1);
+        } else {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Pilihan status tidak valid." << endl;
+        }
+    }
+
+    // Fitur 7: jumlah per zona, total berat, dan pendapatan (dihitung dari data tersimpan)
+    void menuRekapitulasi() const {
+        if (daftarPaket.empty()) {
+            cout << "Belum ada paket." << endl;
+            return;
+        }
+        RekapPengiriman rekap;
+        for (size_t i = 0; i < daftarPaket.size(); ++i) {
+            const Paket& p = *daftarPaket[i];
+            if (p.getZona() == 'A') ++rekap.zonaA;
+            else if (p.getZona() == 'B') ++rekap.zonaB;
+            else ++rekap.zonaC;
+            if (p.jenisLayanan() == "Reguler") ++rekap.reguler;
+            else ++rekap.prioritas;
+            if (p.menggunakanBeratVolumetrik()) ++rekap.menggunakanBeratVolumetrik;
+            rekap.totalBeratAktual += p.getBeratAktual();
+            rekap.totalBeratTagihan += p.beratTagihan();
+            rekap.totalAsuransi += p.biayaAsuransi();
+            rekap.totalPendapatan += p.getTotalBiaya();
+        }
+        cout << "\n========== REKAPITULASI PENGIRIMAN ==========" << endl;
+        cout << "Jumlah paket zona A: " << rekap.zonaA << endl;
+        cout << "Jumlah paket zona B: " << rekap.zonaB << endl;
+        cout << "Jumlah paket zona C: " << rekap.zonaC << endl;
+        cout << "Jumlah paket reguler: " << rekap.reguler << endl;
+        cout << "Jumlah paket prioritas: " << rekap.prioritas << endl;
+        cout << "Total berat aktual: " << rekap.totalBeratAktual << " kg" << endl;
+        cout << "Total berat tagihan: " << rekap.totalBeratTagihan << " kg" << endl;
+        cout << "Paket menggunakan berat volumetrik: "
+             << rekap.menggunakanBeratVolumetrik << endl;
+        cout << "Total asuransi: Rp " << rekap.totalAsuransi << endl;
+        cout << "Total pendapatan: Rp " << rekap.totalPendapatan << endl;
+    }
+
+    // Fitur 8: menentukan biaya tertinggi
+    void menuBiayaTertinggi() const {
+        if (daftarPaket.empty()) {
+            cout << "Belum ada paket." << endl;
+            return;
+        }
+        const Paket* tertinggi = daftarPaket[0].get();
+        for (size_t i = 1; i < daftarPaket.size(); ++i) {
+            if (daftarPaket[i]->getTotalBiaya() > tertinggi->getTotalBiaya())
+                tertinggi = daftarPaket[i].get();
+        }
+        cout << "\nPaket dengan biaya tertinggi: " << tertinggi->getNomor()
+             << " (Rp " << tertinggi->getTotalBiaya() << ")" << endl;
+    }
     void tampilkanSemua() const {
         cout << "\n" << left << setw(12) << "No. Paket" << setw(11) << "Layanan"
              << setw(6) << "Zona" << setw(13) << "Status" << right
