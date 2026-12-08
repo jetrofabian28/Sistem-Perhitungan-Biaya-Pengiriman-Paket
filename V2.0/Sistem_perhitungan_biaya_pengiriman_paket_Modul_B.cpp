@@ -176,6 +176,16 @@ private:
         return nullptr;
     }
 
+// Meminta nomor paket lalu mencari; mengembalikan nullptr apabila tidak ada
+    Paket* mintaDanCariPaket() const {
+        string nomor;
+        cout << "Masukkan Nomor Paket: ";
+        cin >> nomor;
+        Paket* p = cariPaket(nomor);
+        if (p == nullptr) cout << "Paket tidak ditemukan." << endl;
+        return p;
+    }
+
 public:
     void tambahPaket(Paket* paket) { daftarPaket.push_back(unique_ptr<Paket>(paket)); }
 
