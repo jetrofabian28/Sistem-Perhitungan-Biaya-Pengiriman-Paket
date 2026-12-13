@@ -1,174 +1,169 @@
 
-# HASIL PENGUJIAN SISTEM PENGIRIMAN PAKET VERSI 2.0
+# HASIL PENGUJIAN SISTEM PERHITUNGAN BIAYA PENGIRIMAN PAKET UAS
 
 ## 1. Tujuan Pengujian
 
-Pengujian dilakukan untuk memastikan bahwa sistem perhitungan biaya pengiriman paket versi 2.0 berjalan sesuai dengan rancangan dan kebutuhan program.
+Pengujian dilakukan untuk memastikan bahwa implementasi class `Paket`, `PaketReguler`, dan `PaketPrioritas` dapat menjalankan proses perhitungan serta validasi data sesuai rancangan sistem.
 
-Pengujian berfokus pada:
-- Identifikasi layanan Reguler dan Prioritas.
-- Perhitungan berat aktual dan berat volumetrik.
-- Perhitungan berat tagihan dan pembulatan.
-- Perhitungan tarif berdasarkan zona pengiriman.
-- Perhitungan biaya tambahan layanan Prioritas.
-- Perhitungan biaya asuransi.
-- Perhitungan total biaya pengiriman.
-- Penerapan konsep Object-Oriented Programming (OOP).
-- Validasi input dan perubahan data paket.
+Pengujian juga bertujuan memastikan penerapan konsep Object-Oriented Programming (OOP), seperti inheritance dan polymorphism, berjalan sesuai skenario yang dirancang.
 
-## 2. Identitas Pengujian
+## 2. Lingkungan Pengujian
 
-| Keterangan | Informasi |
+| Komponen | Keterangan |
 |---|---|
-| Nama program | Sistem Perhitungan Biaya Pengiriman Paket |
-| Versi | 2.0 |
 | Bahasa pemrograman | C++ |
-| Metode pengujian | Unit Testing |
-| File pengujian | `uji_layanan.cpp` |
-| Anggota | Aning Dwi Setyowati dan Fabian Jethro |
+| Standar bahasa | C++17 |
+| File pengujian | `uji_layanan_pengiriman_paket.cpp` |
+| Compiler | G++ |
+| Metode pengujian | Unit testing menggunakan `assert` |
+| Jumlah skenario | 31 pengujian |
 
-## 3. Skenario Pengujian
+## 3. Hasil Pengujian
 
-### A. Pengujian Jenis Layanan
+Pengujian terdiri dari 31 skenario yang mencakup pembuatan objek, perhitungan berat, biaya pengiriman, asuransi, perubahan status, perubahan data, polymorphism, dan validasi input.
 
-| No. | Skenario | Hasil yang Diharapkan |
+| No. | Skenario Pengujian | Hasil yang Diharapkan | Status |
+|---:|---|---|---|
+| 1 | Membuat objek Paket Reguler | Objek berhasil dibuat dan layanan dikenali sebagai Reguler. | Lulus* |
+| 2 | Membuat objek Paket Prioritas | Objek berhasil dibuat dan layanan dikenali sebagai Prioritas. | Lulus* |
+| 3 | Menghitung berat volumetrik | Berat volumetrik sebesar 1 kg. | Lulus* |
+| 4 | Menghitung berat tagihan berdasarkan berat aktual | Berat tagihan sebesar 2 kg. | Lulus* |
+| 5 | Menghitung berat tagihan berdasarkan volumetrik | Berat volumetrik dan tagihan sebesar 12 kg. | Lulus* |
+| 6 | Menguji pembulatan berat | Berat 2,3 kg dibulatkan menjadi 3 kg. | Lulus* |
+| 7 | Menghitung tarif Zona A | Tarif Rp8.000/kg dan biaya dasar Rp16.000. | Lulus* |
+| 8 | Menghitung tarif Zona B | Tarif Rp12.000/kg dan biaya dasar Rp24.000. | Lulus* |
+| 9 | Menghitung tarif Zona C | Tarif Rp18.000/kg dan biaya dasar Rp36.000. | Lulus* |
+| 10 | Menghitung biaya layanan Prioritas | Tambahan biaya sebesar 40% dari biaya dasar, yaitu Rp6.400. | Lulus* |
+| 11 | Menghitung biaya layanan Reguler | Tidak ada tambahan biaya Prioritas. | Lulus* |
+| 12 | Menghitung biaya asuransi minimum | Biaya asuransi sebesar Rp5.000. | Lulus* |
+| 13 | Menghitung paket tanpa asuransi | Biaya asuransi sebesar Rp0. | Lulus* |
+| 14 | Menghitung total biaya Reguler | Total biaya sebesar Rp21.000. | Lulus* |
+| 15 | Menghitung total biaya Prioritas | Total biaya sebesar Rp27.400. | Lulus* |
+| 16 | Menghitung asuransi 1% dari nilai barang | Biaya asuransi sebesar Rp10.000. | Lulus* |
+| 17 | Menguji polymorphism | Objek Reguler dan Prioritas menghasilkan layanan dan biaya sesuai jenisnya. | Lulus* |
+| 18 | Memeriksa status awal paket | Status awal adalah Diproses. | Lulus* |
+| 19 | Mengubah status paket | Status berubah menjadi Selesai. | Lulus* |
+| 20 | Mengubah data paket | Data zona, berat, dan asuransi berhasil diperbarui. | Lulus* |
+| 21 | Memasukkan nomor paket kosong | Sistem menolak data dengan `invalid_argument`. | Lulus* |
+| 22 | Memasukkan nama penerima kosong | Sistem menolak data dengan `invalid_argument`. | Lulus* |
+| 23 | Memasukkan zona tidak valid | Sistem menolak zona selain A, B, atau C. | Lulus* |
+| 24 | Memasukkan berat nol | Sistem menolak berat yang bernilai nol. | Lulus* |
+| 25 | Memasukkan berat negatif | Sistem menolak berat negatif. | Lulus* |
+| 26 | Memasukkan nilai barang negatif | Sistem menolak nilai barang negatif. | Lulus* |
+| 27 | Memasukkan dimensi nol | Sistem menolak dimensi yang bernilai nol. | Lulus* |
+| 28 | Memasukkan berat tak hingga | Sistem menolak nilai infinity. | Lulus* |
+| 29 | Memasukkan berat NaN | Sistem menolak nilai NaN. | Lulus* |
+| 30 | Mengubah status menjadi kosong | Sistem menolak perubahan dan mempertahankan status awal. | Lulus* |
+| 31 | Mengubah data dengan zona tidak valid | Sistem menolak perubahan dan mempertahankan data sebelumnya. | Lulus* |
+
+*Keterangan: Status Lulus menunjukkan hasil yang diharapkan apabila program berhasil dikompilasi dan seluruh perintah `assert` dilewati tanpa kegagalan. Status ini perlu dikonfirmasi melalui eksekusi program.*
+
+## 4. Rincian Hasil Perhitungan
+
+### A. Perhitungan Berat Volumetrik
+
+Rumus:
+
+```text
+Berat Volumetrik = (Panjang × Lebar × Tinggi) / 6000
+```
+
+Contoh:
+
+- Panjang = 30 cm
+- Lebar = 20 cm
+- Tinggi = 10 cm
+
+Hasil:
+
+```text
+(30 × 20 × 10) / 6000 = 1 kg
+```
+
+### B. Perhitungan Biaya Dasar
+
+Tarif pengiriman berdasarkan zona:
+
+| Zona | Tarif per Kg |
+|---|---:|
+| A | Rp8.000 |
+| B | Rp12.000 |
+| C | Rp18.000 |
+
+Contoh paket dengan berat tagihan 2 kg dan tujuan Zona A:
+
+```text
+2 × Rp8.000 = Rp16.000
+```
+
+### C. Perhitungan Layanan Prioritas
+
+Tambahan biaya Prioritas sebesar 40% dari biaya dasar.
+
+Contoh:
+
+```text
+40% × Rp16.000 = Rp6.400
+```
+
+### D. Perhitungan Asuransi
+
+Biaya asuransi sebesar 1% dari nilai barang dengan biaya minimum Rp5.000.
+
+Contoh:
+
+- Nilai barang = Rp100.000
+- Asuransi = 1% × Rp100.000 = Rp1.000
+- Biaya minimum = Rp5.000
+
+Maka biaya asuransi yang digunakan adalah Rp5.000.
+
+### E. Total Biaya Pengiriman
+
+Contoh paket Prioritas:
+
+| Komponen | Biaya |
+|---|---:|
+| Biaya dasar | Rp16.000 |
+| Tambahan Prioritas | Rp6.400 |
+| Asuransi | Rp5.000 |
+| **Total biaya** | **Rp27.400** |
+
+## 5. Pengujian Validasi Data
+
+Pengujian validasi dilakukan untuk memastikan sistem tidak menerima data yang tidak sesuai ketentuan.
+
+Data yang diuji meliputi:
+
+1. Nomor paket tidak boleh kosong.
+2. Nama penerima tidak boleh kosong.
+3. Zona tujuan hanya menerima A, B, atau C.
+4. Berat paket harus lebih besar dari nol.
+5. Nilai barang tidak boleh negatif.
+6. Panjang, lebar, dan tinggi harus lebih besar dari nol.
+7. Nilai numerik tidak boleh berupa NaN atau infinity.
+8. Status paket tidak boleh kosong.
+9. Perubahan data yang tidak valid tidak boleh merusak data sebelumnya.
+
+## 6. Pengujian Konsep OOP
+
+Selain perhitungan dan validasi, pengujian juga mencakup penerapan konsep OOP.
+
+| Konsep OOP | Penerapan dalam Program | Hasil yang Diharapkan |
 |---|---|---|
-| 1 | Membuat paket layanan Reguler | Layanan dikenali sebagai Reguler |
-| 2 | Membuat paket layanan Prioritas | Layanan dikenali sebagai Prioritas |
+| Class | Class `Paket`, `PaketReguler`, dan `PaketPrioritas`. | Class dapat digunakan untuk membentuk objek. |
+| Object | Objek paket dibuat menggunakan constructor. | Objek menyimpan data paket. |
+| Inheritance | `PaketReguler` dan `PaketPrioritas` mewarisi `Paket`. | Class turunan memperoleh anggota class induk. |
+| Encapsulation | Data paket disimpan sebagai atribut `protected`. | Atribut dikelola melalui method. |
+| Polymorphism | Method virtual `getLayanan()` dan `biayaPrioritas()`. | Perilaku objek berbeda sesuai jenis layanan. |
+| Constructor | Constructor digunakan untuk menginisialisasi data paket. | Objek memiliki data awal yang valid. |
 
-### B. Pengujian Berat Paket
+## 7. Kesimpulan
 
-| No. | Skenario | Hasil yang Diharapkan |
-|---|---|---|
-| 3 | Menghitung berat volumetrik | Hasil perhitungan 1 kg |
-| 4 | Berat aktual lebih besar dari volumetrik | Berat tagihan menggunakan berat aktual |
-| 5 | Berat aktual 2,3 kg | Dibulatkan menjadi 3 kg |
-| 6 | Berat volumetrik lebih besar dari aktual | Berat tagihan menggunakan berat volumetrik |
+Berdasarkan rancangan 31 skenario pengujian, program telah mencakup pengujian pembuatan objek paket, perhitungan berat, biaya pengiriman, asuransi, perubahan status, perubahan data, penerapan konsep OOP, serta validasi input.
 
-### C. Pengujian Tarif Zona
+Pengujian menggunakan `assert` dirancang agar program dapat menghentikan proses apabila hasil aktual tidak sesuai dengan hasil yang diharapkan. Apabila seluruh pengujian berhasil dilewati, program akan menampilkan pesan bahwa pengujian telah selesai.
 
-| No. | Skenario | Hasil yang Diharapkan |
-|---|---|---|
-| 7 | Pengiriman Zona A | Tarif Rp8.000/kg |
-| 8 | Pengiriman Zona B | Tarif Rp12.000/kg |
-| 9 | Pengiriman Zona C | Tarif Rp18.000/kg |
+Dengan demikian, pengujian ini dapat digunakan sebagai dasar evaluasi terhadap fungsi-fungsi utama pada implementasi class pengiriman paket Versi 2.0.
 
-### D. Pengujian Biaya Layanan
-
-| No. | Skenario | Hasil yang Diharapkan |
-|---|---|---|
-| 10 | Menggunakan layanan Prioritas | Tambahan biaya 40% dari biaya dasar |
-| 11 | Menggunakan layanan Reguler | Tidak ada tambahan biaya Prioritas |
-| 12 | Menggunakan asuransi dengan nilai barang Rp100.000 | Biaya asuransi minimum Rp5.000 |
-| 13 | Tidak menggunakan asuransi | Biaya asuransi Rp0 |
-| 16 | Asuransi dengan nilai barang Rp1.000.000 | Biaya asuransi Rp10.000 |
-
-### E. Pengujian Total Biaya
-
-| No. | Skenario | Hasil yang Diharapkan |
-|---|---|---|
-| 14 | Paket Reguler, Zona A, 2 kg, menggunakan asuransi | Total Rp21.000 |
-| 15 | Paket Prioritas, Zona A, 2 kg, menggunakan asuransi | Total Rp27.400 |
-
-### F. Pengujian OOP dan Pengelolaan Data
-
-| No. | Skenario | Hasil yang Diharapkan |
-|---|---|---|
-| 17 | Mengakses objek melalui pointer parent `Paket` | Layanan Reguler dan Prioritas dapat dikenali melalui polymorphism |
-| 18 | Membuat paket baru | Status awal paket adalah Diproses |
-| 19 | Mengubah status paket | Status berhasil diperbarui |
-| 20 | Mengubah data penerima dan pengiriman | Data baru berhasil disimpan |
-
-### G. Pengujian Validasi Input
-
-| No. | Skenario | Hasil yang Diharapkan |
-|---|---|---|
-| 21 | Nomor paket kosong | Input ditolak |
-| 22 | Nama penerima kosong | Input ditolak |
-| 23 | Zona pengiriman tidak valid | Input ditolak |
-| 24 | Berat paket nol | Input ditolak |
-| 25 | Berat paket negatif | Input ditolak |
-| 26 | Nilai barang negatif | Input ditolak |
-| 27 | Dimensi paket nol | Input ditolak |
-| 28 | Berat tidak hingga (Infinity) | Input ditolak |
-| 29 | Berat NaN | Input ditolak |
-| 30 | Status paket kosong | Perubahan ditolak dan status lama dipertahankan |
-| 31 | Perubahan data dengan zona tidak valid | Perubahan ditolak dan data lama tetap konsisten |
-
-## 4. Data Perhitungan Pengujian
-
-Contoh perhitungan paket yang digunakan dalam pengujian:
-
-**Data paket:**
-- Nomor paket: REG001 / PRI001
-- Nama penerima: Aning / Fabian Jethro
-- Zona tujuan: A
-- Nilai barang: Rp100.000
-- Berat aktual: 2 kg
-- Dimensi: 30 × 20 × 10 cm
-- Asuransi: Ya
-
-**Perhitungan berat volumetrik:**
-
-Berat volumetrik = (Panjang × Lebar × Tinggi) / 6.000
-
-= (30 × 20 × 10) / 6.000
-
-= 1 kg
-
-Berat tagihan = maksimum berat aktual dan berat volumetrik
-
-= maksimum (2 kg, 1 kg)
-
-= 2 kg
-
-**Perhitungan biaya layanan Reguler:**
-
-Biaya dasar = 2 × Rp8.000
-
-= Rp16.000
-
-Biaya asuransi = maksimum (1% × Rp100.000, Rp5.000)
-
-= Rp5.000
-
-Total biaya Reguler = Rp16.000 + Rp5.000
-
-= **Rp21.000**
-
-**Perhitungan biaya layanan Prioritas:**
-
-Tambahan Prioritas = 40% × Rp16.000
-
-= Rp6.400
-
-Total biaya Prioritas = Rp16.000 + Rp6.400 + Rp5.000
-
-= **Rp27.400**
-
-## 5. Hasil Pengujian
-
-Berdasarkan 31 skenario pada file `uji_layanan.cpp`, program menggunakan perintah `assert` untuk memeriksa kesesuaian hasil aktual dengan hasil yang diharapkan.
-
-| Aspek | Indikator Keberhasilan |
-|---|---|
-| Jenis layanan | Reguler dan Prioritas teridentifikasi |
-| Berat paket | Berat aktual dan volumetrik dihitung dengan benar |
-| Tarif zona | Tarif A, B, dan C sesuai ketentuan |
-| Biaya layanan | Tambahan Prioritas dihitung sesuai aturan |
-| Asuransi | Biaya minimum dan persentase dihitung sesuai aturan |
-| Total biaya | Total biaya sesuai hasil perhitungan |
-| OOP | Polymorphism dapat digunakan |
-| Validasi | Input tidak valid ditolak |
-| Konsistensi data | Data lama tidak berubah ketika perubahan gagal |
-
-**Catatan:** Hasil akhir pengujian harus diisi berdasarkan eksekusi aktual `uji_layanan.cpp`. Jika semua pernyataan `assert` berhasil dilewati, program akan menampilkan pesan `Semua pengujian class berhasil.`
-
-## 6. Kesimpulan
-
-Pengujian dirancang untuk memastikan fungsi utama perhitungan pengiriman paket versi 2.0, mulai dari pengenalan jenis layanan, perhitungan biaya, penerapan OOP, hingga validasi input.
-
-Pengujian juga memastikan bahwa kesalahan input tidak menyebabkan perubahan data yang tidak sesuai.
-
-Dengan adanya pengujian ini, sistem diharapkan lebih akurat, terstruktur, dan dapat digunakan untuk mengelola data pengiriman paket.
-
+**Catatan:** Dokumen ini merupakan hasil pengujian untuk file `uji_layanan_pengiriman_paket.cpp` mandiri. Hasilnya belum dapat dijadikan bukti bahwa seluruh fitur pada aplikasi utama Versi 2.0 telah teruji secara langsung.
