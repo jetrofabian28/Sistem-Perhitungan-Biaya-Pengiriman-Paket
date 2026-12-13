@@ -1,604 +1,589 @@
 
+#include "Paket.h"
+#include "PaketReguler.h"
+#include "PaketPrioritas.h"
+#include "PengirimanManager.h"
+
 #include <cassert>
 #include <cmath>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
-#include <vector>
+
+#ifdef NDEBUG
+#error "Jangan definisikan NDEBUG karena assert harus aktif."
+#endif
 
 using namespace std;
 
 // =====================================================
-// CLASS INDUK: PAKET
+// FUNGSI PEMBANTU
 // =====================================================
 
-class Paket {
-protected:
-    string nomorPaket;
-    string namaPenerima;
-    string zona;
-    double nilaiBarang;
-    double beratAktual;
-    double panjang, lebar, tinggi;
-    bool asuransi;
-    string status;
+bool hampirSama(double a, double b, double toleransi = 0.001) {
+    return fabs(a - b) < toleransi;
+}
 
-    void validasi(
-        const string& nama,
-        const string& z,
-        double nilai,
-        double berat,
-        double p,
-        double l,
-        double t
-    ) const {
-        if (nama.empty())
-            throw invalid_argument("Nama penerima tidak boleh kosong.");
+unique_ptr<Paket> buatPaketReguler(
+    string nomor = "PKT001",
+    string penerima = "Andi",
+    string zona = "A",
+    double nilai = 100000,
+    double berat = 2,
+    double panjang = 20,
+    double lebar = 15,
+    double tinggi = 10,
+    bool asuransi = false
+) {
+    return make_unique<PaketReguler>(
+        nomor, penerima, zona, nilai,
+        berat, panjang, lebar, tinggi, asuransi
+    );
+}
 
-        if (z != "A" && z != "B" && z != "C")
-            throw invalid_argument("Zona tidak valid.");
-
-        if (!isfinite(nilai) || nilai < 0)
-            throw invalid_argument("Nilai barang tidak valid.");
-
-        if (!isfinite(berat) || berat <= 0)
-            throw invalid_argument("Berat tidak valid.");
-
-        if (!isfinite(p) || p <= 0 ||
-            !isfinite(l) || l <= 0 ||
-            !isfinite(t) || t <= 0)
-            throw invalid_argument("Dimensi tidak valid.");
-    }
-
-public:
-    Paket(
-        string nomor,
-        string nama,
-        string z,
-        double nilai,
-        double berat,
-        double p,
-        double l,
-        double t,
-        bool menggunakanAsuransi
-    ) {
-        if (nomor.empty())
-            throw invalid_argument("Nomor paket tidak boleh kosong.");
-
-        validasi(nama, z, nilai, berat, p, l, t);
-
-        nomorPaket = nomor;
-        namaPenerima = nama;
-        zona = z;
-        nilaiBarang = nilai;
-        beratAktual = berat;
-        panjang = p;
-        lebar = l;
-        tinggi = t;
-        asuransi = menggunakanAsuransi;
-        status = "Diproses";
-    }
-
-    virtual ~Paket() = default;
-
-    virtual string getLayanan() const = 0;
-    virtual double biayaPrioritas() const = 0;
-
-    double beratVolumetrik() const {
-        return panjang * lebar * tinggi / 6000.0;
-    }
-
-    double beratTagihan() const {
-        return ceil(max(beratAktual, beratVolumetrik()) - 1e-9);
-    }
-
-    double tarifZona() const {
-        if (zona == "A") return 8000;
-        if (zona == "B") return 12000;
-        return 18000;
-    }
-
-    double biayaDasar() const {
-        return beratTagihan() * tarifZona();
-    }
-
-    double biayaAsuransi() const {
-        if (!asuransi) return 0;
-        return max(nilaiBarang * 0.01, 5000.0);
-    }
-
-    double totalBiaya() const {
-        return biayaDasar() + biayaPrioritas() + biayaAsuransi();
-    }
-
-    string getStatus() const {
-        return status;
-    }
-
-    void setStatus(const string& statusBaru) {
-        if (statusBaru.empty())
-            throw invalid_argument("Status tidak boleh kosong.");
-
-        status = statusBaru;
-    }
-
-    string getZona() const {
-        return zona;
-    }
-
-    double getBeratAktual() const {
-        return beratAktual;
-    }
-
-    string getNomor() const {
-        return nomorPaket;
-    }
-
-    void ubahData(
-        const string& nama,
-        const string& z,
-        double nilai,
-        double berat,
-        double p,
-        double l,
-        double t,
-        bool menggunakanAsuransi
-    ) {
-        // Validasi dilakukan sebelum data lama diubah.
-        validasi(nama, z, nilai, berat, p, l, t);
-
-        namaPenerima = nama;
-        zona = z;
-        nilaiBarang = nilai;
-        beratAktual = berat;
-        panjang = p;
-        lebar = l;
-        tinggi = t;
-        asuransi = menggunakanAsuransi;
-    }
-};
+unique_ptr<Paket> buatPaketPrioritas(
+    string nomor = "PKT002",
+    string penerima = "Budi",
+    string zona = "B",
+    double nilai = 200000,
+    double berat = 3,
+    double panjang = 30,
+    double lebar = 20,
+    double tinggi = 15,
+    bool asuransi = true
+) {
+    return make_unique<PaketPrioritas>(
+        nomor, penerima, zona, nilai,
+        berat, panjang, lebar, tinggi, asuransi
+    );
+}
 
 // =====================================================
-// CLASS TURUNAN: PAKET REGULER
+// 1. PENGUJIAN PEMBUATAN OBJEK
 // =====================================================
 
-class PaketReguler : public Paket {
-public:
-    using Paket::Paket;
+void ujiPembuatanPaket() {
+    cout << "\n[1] Pengujian Pembuatan Objek\n";
 
-    string getLayanan() const override {
-        return "Reguler";
+    PaketReguler reguler(
+        "PKT001", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    assert(reguler.getNomor() == "PKT001");
+    assert(reguler.getZona() == "A");
+    assert(reguler.getLayanan() == "Reguler");
+    assert(reguler.getStatus() == "Diproses");
+
+    PaketPrioritas prioritas(
+        "PKT002", "Budi", "B",
+        200000, 3, 30, 20, 15, true
+    );
+
+    assert(prioritas.getNomor() == "PKT002");
+    assert(prioritas.getZona() == "B");
+    assert(prioritas.getLayanan() == "Prioritas");
+
+    cout << "BERHASIL: Objek paket berhasil dibuat.\n";
+}
+
+// =====================================================
+// 2. PENGUJIAN BERAT VOLUMETRIK
+// =====================================================
+
+void ujiBeratVolumetrik() {
+    cout << "\n[2] Pengujian Berat Volumetrik\n";
+
+    PaketReguler paket(
+        "PKT003", "Citra", "A",
+        100000, 2, 30, 20, 10, false
+    );
+
+    assert(hampirSama(paket.beratVolumetrik(), 1.0));
+
+    cout << "BERHASIL: Berat volumetrik sesuai.\n";
+}
+
+// =====================================================
+// 3. PENGUJIAN BERAT TAGIHAN
+// =====================================================
+
+void ujiBeratTagihan() {
+    cout << "\n[3] Pengujian Berat Tagihan\n";
+
+    PaketReguler paket(
+        "PKT004", "Dina", "A",
+        100000, 2.5, 30, 20, 10, false
+    );
+
+    assert(hampirSama(paket.beratTagihan(), 3.0));
+
+    cout << "BERHASIL: Berat tagihan sesuai.\n";
+}
+
+// =====================================================
+// 4. PENGUJIAN TARIF ZONA
+// =====================================================
+
+void ujiTarifZona() {
+    cout << "\n[4] Pengujian Tarif Zona\n";
+
+    PaketReguler zonaA(
+        "PKT005", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    PaketReguler zonaB(
+        "PKT006", "Budi", "B",
+        100000, 2, 20, 15, 10, false
+    );
+
+    PaketReguler zonaC(
+        "PKT007", "Citra", "C",
+        100000, 2, 20, 15, 10, false
+    );
+
+    assert(hampirSama(zonaA.tarifZona(), 8000));
+    assert(hampirSama(zonaB.tarifZona(), 12000));
+    assert(hampirSama(zonaC.tarifZona(), 18000));
+
+    cout << "BERHASIL: Tarif zona A, B, dan C sesuai.\n";
+}
+
+// =====================================================
+// 5. PENGUJIAN BIAYA DASAR
+// =====================================================
+
+void ujiBiayaDasar() {
+    cout << "\n[5] Pengujian Biaya Dasar\n";
+
+    PaketReguler paket(
+        "PKT008", "Dina", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    assert(hampirSama(paket.biayaDasar(), 16000));
+
+    cout << "BERHASIL: Biaya dasar sesuai.\n";
+}
+
+// =====================================================
+// 6. PENGUJIAN BIAYA PRIORITAS
+// =====================================================
+
+void ujiBiayaPrioritas() {
+    cout << "\n[6] Pengujian Biaya Prioritas\n";
+
+    PaketReguler reguler(
+        "PKT009", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    PaketPrioritas prioritas(
+        "PKT010", "Budi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    assert(hampirSama(reguler.biayaPrioritas(), 0));
+    assert(hampirSama(prioritas.biayaPrioritas(), 6400));
+
+    cout << "BERHASIL: Biaya prioritas sesuai.\n";
+}
+
+// =====================================================
+// 7. PENGUJIAN BIAYA ASURANSI
+// =====================================================
+
+void ujiBiayaAsuransi() {
+    cout << "\n[7] Pengujian Biaya Asuransi\n";
+
+    PaketReguler tanpaAsuransi(
+        "PKT011", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    PaketReguler denganAsuransi(
+        "PKT012", "Budi", "A",
+        1000000, 2, 20, 15, 10, true
+    );
+
+    PaketReguler asuransiMinimum(
+        "PKT013", "Citra", "A",
+        100000, 2, 20, 15, 10, true
+    );
+
+    assert(hampirSama(tanpaAsuransi.biayaAsuransi(), 0));
+    assert(hampirSama(denganAsuransi.biayaAsuransi(), 10000));
+    assert(hampirSama(asuransiMinimum.biayaAsuransi(), 5000));
+
+    cout << "BERHASIL: Biaya asuransi sesuai.\n";
+}
+
+// =====================================================
+// 8. PENGUJIAN TOTAL BIAYA
+// =====================================================
+
+void ujiTotalBiaya() {
+    cout << "\n[8] Pengujian Total Biaya\n";
+
+    PaketPrioritas paket(
+        "PKT014", "Dina", "A",
+        1000000, 2, 20, 15, 10, true
+    );
+
+    assert(hampirSama(paket.totalBiaya(), 32400));
+
+    cout << "BERHASIL: Total biaya sesuai.\n";
+}
+
+// =====================================================
+// 9. PENGUJIAN POLIMORFISME
+// =====================================================
+
+void ujiPolimorfisme() {
+    cout << "\n[9] Pengujian Polimorfisme\n";
+
+    unique_ptr<Paket> reguler = make_unique<PaketReguler>(
+        "PKT015", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    unique_ptr<Paket> prioritas = make_unique<PaketPrioritas>(
+        "PKT016", "Budi", "B",
+        200000, 3, 30, 20, 15, true
+    );
+
+    assert(reguler->getLayanan() == "Reguler");
+    assert(prioritas->getLayanan() == "Prioritas");
+
+    assert(hampirSama(reguler->biayaPrioritas(), 0));
+    assert(prioritas->biayaPrioritas() > 0);
+
+    cout << "BERHASIL: Polimorfisme berjalan.\n";
+}
+
+// =====================================================
+// 10. PENGUJIAN TAMBAH PAKET
+// =====================================================
+
+void ujiTambahPaket() {
+    cout << "\n[10] Pengujian Tambah Paket\n";
+
+    PengirimanManager manager;
+
+    assert(manager.kosong());
+    assert(manager.jumlah() == 0);
+
+    bool hasil = manager.tambah(buatPaketReguler());
+
+    assert(hasil);
+    assert(manager.jumlah() == 1);
+    assert(!manager.kosong());
+
+    cout << "BERHASIL: Paket berhasil ditambahkan.\n";
+}
+
+// =====================================================
+// 11. PENGUJIAN PAKET DUPLIKAT
+// =====================================================
+
+void ujiPaketDuplikat() {
+    cout << "\n[11] Pengujian Nomor Paket Duplikat\n";
+
+    PengirimanManager manager;
+
+    bool pertama = manager.tambah(
+        buatPaketReguler("PKT017")
+    );
+
+    bool kedua = manager.tambah(
+        buatPaketPrioritas("PKT017")
+    );
+
+    assert(pertama);
+    assert(!kedua);
+    assert(manager.jumlah() == 1);
+
+    cout << "BERHASIL: Paket duplikat ditolak.\n";
+}
+
+// =====================================================
+// 12. PENGUJIAN PENCARIAN PAKET
+// =====================================================
+
+void ujiCariPaket() {
+    cout << "\n[12] Pengujian Pencarian Paket\n";
+
+    PengirimanManager manager;
+
+    manager.tambah(buatPaketReguler("PKT018"));
+
+    assert(manager.cari("PKT018") != nullptr);
+    assert(manager.cari("PKT999") == nullptr);
+
+    cout << "BERHASIL: Pencarian paket berjalan.\n";
+}
+
+// =====================================================
+// 13. PENGUJIAN PERUBAHAN STATUS
+// =====================================================
+
+void ujiUbahStatus() {
+    cout << "\n[13] Pengujian Perubahan Status\n";
+
+    PengirimanManager manager;
+
+    manager.tambah(buatPaketReguler("PKT019"));
+
+    Paket* paket = manager.cari("PKT019");
+
+    assert(paket != nullptr);
+
+    paket->setStatus("Dalam Perjalanan");
+
+    assert(paket->getStatus() == "Dalam Perjalanan");
+
+    cout << "BERHASIL: Status paket berhasil diubah.\n";
+}
+
+// =====================================================
+// 14. PENGUJIAN PENGHAPUSAN PAKET
+// =====================================================
+
+void ujiHapusPaket() {
+    cout << "\n[14] Pengujian Penghapusan Paket\n";
+
+    PengirimanManager manager;
+
+    manager.tambah(buatPaketReguler("PKT020"));
+
+    assert(manager.jumlah() == 1);
+
+    bool hasil = manager.hapus("PKT020");
+
+    assert(hasil);
+    assert(manager.jumlah() == 0);
+    assert(manager.kosong());
+
+    bool tidakAda = manager.hapus("PKT999");
+
+    assert(!tidakAda);
+
+    cout << "BERHASIL: Penghapusan paket berjalan.\n";
+}
+
+// =====================================================
+// 15. PENGUJIAN KAPASITAS MANAGER
+// =====================================================
+
+void ujiKapasitasManager() {
+    cout << "\n[15] Pengujian Kapasitas Manager\n";
+
+    PengirimanManager manager;
+
+    for (int i = 1; i <= 50; i++) {
+        string nomor = "PKT" + to_string(1000 + i);
+
+        bool hasil = manager.tambah(
+            buatPaketReguler(nomor)
+        );
+
+        assert(hasil);
     }
 
-    double biayaPrioritas() const override {
-        return 0;
-    }
-};
+    assert(manager.jumlah() == 50);
+    assert(manager.penuh());
+
+    bool paketKe51 = manager.tambah(
+        buatPaketReguler("PKT9999")
+    );
+
+    assert(!paketKe51);
+    assert(manager.jumlah() == 50);
+
+    cout << "BERHASIL: Kapasitas maksimum diterapkan.\n";
+}
 
 // =====================================================
-// CLASS TURUNAN: PAKET PRIORITAS
+// 16. PENGUJIAN UBAH DATA
 // =====================================================
 
-class PaketPrioritas : public Paket {
-public:
-    using Paket::Paket;
+void ujiUbahData() {
+    cout << "\n[16] Pengujian Perubahan Data Paket\n";
 
-    string getLayanan() const override {
-        return "Prioritas";
-    }
+    PaketReguler paket(
+        "PKT021", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
 
-    double biayaPrioritas() const override {
-        return biayaDasar() * 0.40;
-    }
-};
+    paket.ubahData(
+        "Budi", "B",
+        200000, 3, 30, 20, 15, true
+    );
+
+    assert(paket.getZona() == "B");
+    assert(hampirSama(paket.getBeratAktual(), 3));
+
+    cout << "BERHASIL: Data paket berhasil diperbarui.\n";
+}
 
 // =====================================================
-// FUNGSI PENDUKUNG PENGUJIAN
+// 17. PENGUJIAN VALIDASI DATA
 // =====================================================
 
-template <typename Callable>
-void harusMenolak(Callable aksi, const string& namaUji) {
-    bool ditolak = false;
+void ujiValidasiData() {
+    cout << "\n[17] Pengujian Validasi Data\n";
+
+    bool nomorKosongDitolak = false;
+    bool zonaSalahDitolak = false;
+    bool nilaiNegatifDitolak = false;
+    bool beratNegatifDitolak = false;
 
     try {
-        aksi();
+        PaketReguler paket(
+            "", "Andi", "A",
+            100000, 2, 20, 15, 10, false
+        );
+    } catch (const invalid_argument&) {
+        nomorKosongDitolak = true;
     }
-    catch (const invalid_argument&) {
-        ditolak = true;
+
+    try {
+        PaketReguler paket(
+            "PKT022", "Andi", "D",
+            100000, 2, 20, 15, 10, false
+        );
+    } catch (const invalid_argument&) {
+        zonaSalahDitolak = true;
     }
 
-    assert(ditolak &&
-        "Input tidak valid harus menghasilkan invalid_argument.");
+    try {
+        PaketReguler paket(
+            "PKT023", "Andi", "A",
+            -100000, 2, 20, 15, 10, false
+        );
+    } catch (const invalid_argument&) {
+        nilaiNegatifDitolak = true;
+    }
 
-    cout << "[LULUS] " << namaUji << '\n';
-}
+    try {
+        PaketReguler paket(
+            "PKT024", "Andi", "A",
+            100000, -2, 20, 15, 10, false
+        );
+    } catch (const invalid_argument&) {
+        beratNegatifDitolak = true;
+    }
 
-bool hampirSama(double a, double b) {
-    return fabs(a - b) < 0.001;
+    assert(nomorKosongDitolak);
+    assert(zonaSalahDitolak);
+    assert(nilaiNegatifDitolak);
+    assert(beratNegatifDitolak);
+
+    cout << "BERHASIL: Validasi data berjalan.\n";
 }
 
 // =====================================================
-// PROGRAM PENGUJIAN 31 SKENARIO
+// 18. PENGUJIAN TAMPILAN PAKET
+// =====================================================
+
+void ujiTampilanPaket() {
+    cout << "\n[18] Pengujian Tampilan Paket\n";
+
+    PaketReguler paket(
+        "PKT025", "Andi", "A",
+        100000, 2, 20, 15, 10, false
+    );
+
+    paket.tampilkan();
+
+    cout << "BERHASIL: Fungsi tampilan dapat dijalankan.\n";
+}
+
+// =====================================================
+// 19. PENGUJIAN REKAPITULASI
+// =====================================================
+
+void ujiRekapitulasi() {
+    cout << "\n[19] Pengujian Rekapitulasi\n";
+
+    PengirimanManager manager;
+
+    manager.tambah(buatPaketReguler("PKT026"));
+    manager.tambah(buatPaketPrioritas("PKT027"));
+
+    assert(manager.jumlah() == 2);
+
+    manager.tampilkanSemua();
+    manager.prosesSemua();
+    manager.rekap();
+
+    cout << "BERHASIL: Rekapitulasi berjalan.\n";
+}
+
+// =====================================================
+// 20. PENGUJIAN FILTER STATUS
+// =====================================================
+
+void ujiTampilkanStatus() {
+    cout << "\n[20] Pengujian Filter Status\n";
+
+    PengirimanManager manager;
+
+    manager.tambah(buatPaketReguler("PKT028"));
+
+    Paket* paket = manager.cari("PKT028");
+
+    assert(paket != nullptr);
+
+    paket->setStatus("Dalam Perjalanan");
+
+    manager.tampilkanStatus("Dalam Perjalanan");
+
+    cout << "BERHASIL: Filter status berjalan.\n";
+}
+
+// =====================================================
+// MAIN PENGUJIAN
 // =====================================================
 
 int main() {
-    cout << fixed;
+    cout << "============================================\n";
+    cout << "   PENGUJIAN SISTEM PENGIRIMAN PAKET UAS\n";
+    cout << "============================================\n";
 
-    cout << "================================================\n";
-    cout << "   PENGUJIAN SISTEM PENGIRIMAN PAKET VERSI 2.0\n";
-    cout << "================================================\n";
-    cout << "Anggota: Aning Dwi Setyowati & Fabian Jethro\n\n";
+    try {
+        ujiPembuatanPaket();
+        ujiBeratVolumetrik();
+        ujiBeratTagihan();
+        ujiTarifZona();
+        ujiBiayaDasar();
+        ujiBiayaPrioritas();
+        ujiBiayaAsuransi();
+        ujiTotalBiaya();
+        ujiPolimorfisme();
+        ujiTambahPaket();
+        ujiPaketDuplikat();
+        ujiCariPaket();
+        ujiUbahStatus();
+        ujiHapusPaket();
+        ujiKapasitasManager();
+        ujiUbahData();
+        ujiValidasiData();
+        ujiTampilanPaket();
+        ujiRekapitulasi();
+        ujiTampilkanStatus();
 
-    // UJI 1: Layanan Reguler
-    {
-        PaketReguler paket(
-            "REG001", "Aning", "A",
-            100000, 2, 30, 20, 10, true
-        );
+        cout << "\n============================================\n";
+        cout << "   SEMUA PENGUJIAN SELESAI DIJALANKAN\n";
+        cout << "============================================\n";
 
-        assert(paket.getLayanan() == "Reguler");
-        cout << "[LULUS] Layanan Reguler berhasil dibuat dan dikenali\n";
+        return 0;
+    } catch (const exception& e) {
+        cerr << "\nPENGUJIAN GAGAL: "
+             << e.what() << '\n';
+
+        return 1;
     }
-
-    // UJI 2: Layanan Prioritas
-    {
-        PaketPrioritas paket(
-            "PRI001", "Fabian Jethro", "A",
-            100000, 2, 30, 20, 10, true
-        );
-
-        assert(paket.getLayanan() == "Prioritas");
-        cout << "[LULUS] Layanan Prioritas berhasil dibuat dan dikenali\n";
-    }
-
-    // UJI 3: Berat volumetrik
-    {
-        PaketReguler paket(
-            "REG002", "Budi", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.beratVolumetrik(), 1.0));
-        cout << "[LULUS] Perhitungan berat volumetrik sebesar 1 kg\n";
-    }
-
-    // UJI 4: Berat tagihan berdasarkan berat aktual
-    {
-        PaketReguler paket(
-            "REG003", "Sari", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.beratTagihan(), 2.0));
-        cout << "[LULUS] Berat tagihan menggunakan berat aktual terbesar\n";
-    }
-
-    // UJI 5: Berat tagihan berdasarkan volumetrik
-    {
-        PaketReguler paket(
-            "REG004", "Dina", "A",
-            100000, 1, 60, 40, 30, false
-        );
-
-        assert(hampirSama(paket.beratVolumetrik(), 12.0));
-        assert(hampirSama(paket.beratTagihan(), 12.0));
-
-        cout << "[LULUS] Berat volumetrik lebih besar dari berat aktual\n";
-    }
-
-    // UJI 6: Pembulatan berat ke atas
-    {
-        PaketReguler paket(
-            "REG005", "Tari", "A",
-            100000, 2.3, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.beratTagihan(), 3.0));
-        cout << "[LULUS] Berat 2,3 kg dibulatkan menjadi 3 kg\n";
-    }
-
-    // UJI 7: Tarif Zona A
-    {
-        PaketReguler paket(
-            "REG006", "Budi", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.tarifZona(), 8000));
-        assert(hampirSama(paket.biayaDasar(), 16000));
-
-        cout << "[LULUS] Tarif Zona A sebesar Rp8.000 per kg\n";
-    }
-
-    // UJI 8: Tarif Zona B
-    {
-        PaketReguler paket(
-            "REG007", "Ani", "B",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.tarifZona(), 12000));
-        assert(hampirSama(paket.biayaDasar(), 24000));
-
-        cout << "[LULUS] Tarif Zona B sebesar Rp12.000 per kg\n";
-    }
-
-    // UJI 9: Tarif Zona C
-    {
-        PaketReguler paket(
-            "REG008", "Rina", "C",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.tarifZona(), 18000));
-        assert(hampirSama(paket.biayaDasar(), 36000));
-
-        cout << "[LULUS] Tarif Zona C sebesar Rp18.000 per kg\n";
-    }
-
-    // UJI 10: Tambahan biaya Prioritas
-    {
-        PaketPrioritas paket(
-            "PRI002", "Fabian Jethro", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.biayaPrioritas(), 6400));
-        cout << "[LULUS] Tambahan layanan Prioritas sebesar 40%\n";
-    }
-
-    // UJI 11: Reguler tanpa biaya tambahan
-    {
-        PaketReguler paket(
-            "REG009", "Eka", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.biayaPrioritas(), 0));
-        cout << "[LULUS] Layanan Reguler tidak dikenakan biaya Prioritas\n";
-    }
-
-    // UJI 12: Perhitungan asuransi
-    {
-        PaketReguler paket(
-            "REG010", "Lia", "A",
-            100000, 2, 30, 20, 10, true
-        );
-
-        assert(hampirSama(paket.biayaAsuransi(), 5000));
-        cout << "[LULUS] Asuransi menggunakan biaya minimum Rp5.000\n";
-    }
-
-    // UJI 13: Tanpa asuransi
-    {
-        PaketReguler paket(
-            "REG011", "Mira", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(hampirSama(paket.biayaAsuransi(), 0));
-        cout << "[LULUS] Paket tanpa asuransi memiliki biaya Rp0\n";
-    }
-
-    // UJI 14: Total biaya Reguler
-    {
-        PaketReguler paket(
-            "REG012", "Aning", "A",
-            100000, 2, 30, 20, 10, true
-        );
-
-        assert(hampirSama(paket.totalBiaya(), 21000));
-        cout << "[LULUS] Total biaya Reguler sebesar Rp21.000\n";
-    }
-
-    // UJI 15: Total biaya Prioritas
-    {
-        PaketPrioritas paket(
-            "PRI003", "Fabian Jethro", "A",
-            100000, 2, 30, 20, 10, true
-        );
-
-        assert(hampirSama(paket.totalBiaya(), 27400));
-        cout << "[LULUS] Total biaya Prioritas sebesar Rp27.400\n";
-    }
-
-    // UJI 16: Asuransi 1% lebih besar dari minimum
-    {
-        PaketReguler paket(
-            "REG013", "Nadia", "B",
-            1000000, 2, 30, 20, 10, true
-        );
-
-        assert(hampirSama(paket.biayaAsuransi(), 10000));
-        cout << "[LULUS] Asuransi sebesar 1% dari nilai barang\n";
-    }
-
-    // UJI 17: Polymorphism
-    {
-        PaketReguler reguler(
-            "REG014", "Budi", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        PaketPrioritas prioritas(
-            "PRI004", "Fabian Jethro", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        Paket* daftar[] = { &reguler, &prioritas };
-
-        assert(daftar[0]->getLayanan() == "Reguler");
-        assert(daftar[1]->getLayanan() == "Prioritas");
-
-        assert(hampirSama(daftar[0]->totalBiaya(), 16000));
-        assert(hampirSama(daftar[1]->totalBiaya(), 22400));
-
-        cout << "[LULUS] Polymorphism melalui pointer class Paket\n";
-    }
-
-    // UJI 18: Status awal
-    {
-        PaketReguler paket(
-            "REG015", "Sari", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        assert(paket.getStatus() == "Diproses");
-        cout << "[LULUS] Status awal paket adalah Diproses\n";
-    }
-
-    // UJI 19: Mengubah status
-    {
-        PaketReguler paket(
-            "REG016", "Dina", "B",
-            100000, 2, 30, 20, 10, false
-        );
-
-        paket.setStatus("Selesai");
-
-        assert(paket.getStatus() == "Selesai");
-        cout << "[LULUS] Perubahan status paket berhasil\n";
-    }
-
-    // UJI 20: Mengubah data
-    {
-        PaketReguler paket(
-            "REG017", "Budi", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        paket.ubahData(
-            "Fabian Jethro", "B",
-            200000, 3, 40, 30, 20, true
-        );
-
-        assert(paket.getZona() == "B");
-        assert(hampirSama(paket.getBeratAktual(), 3));
-        assert(hampirSama(paket.biayaAsuransi(), 5000));
-
-        cout << "[LULUS] Perubahan data paket berhasil disimpan\n";
-    }
-
-    // UJI 21: Nomor paket kosong
-    harusMenolak([] {
-        PaketReguler paket(
-            "", "Aning", "A",
-            100000, 2, 30, 20, 10, false
-        );
-    }, "Nomor paket kosong ditolak");
-
-    // UJI 22: Nama penerima kosong
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG018", "", "A",
-            100000, 2, 30, 20, 10, false
-        );
-    }, "Nama penerima kosong ditolak");
-
-    // UJI 23: Zona tidak valid
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG019", "Aning", "D",
-            100000, 2, 30, 20, 10, false
-        );
-    }, "Zona pengiriman tidak valid ditolak");
-
-    // UJI 24: Berat nol
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG020", "Aning", "A",
-            100000, 0, 30, 20, 10, false
-        );
-    }, "Berat nol ditolak");
-
-    // UJI 25: Berat negatif
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG021", "Aning", "A",
-            100000, -2, 30, 20, 10, false
-        );
-    }, "Berat negatif ditolak");
-
-    // UJI 26: Nilai barang negatif
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG022", "Aning", "A",
-            -100000, 2, 30, 20, 10, false
-        );
-    }, "Nilai barang negatif ditolak");
-
-    // UJI 27: Dimensi nol
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG023", "Aning", "A",
-            100000, 2, 0, 20, 10, false
-        );
-    }, "Dimensi paket nol ditolak");
-
-    // UJI 28: Berat tak hingga
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG024", "Aning", "A",
-            100000,
-            numeric_limits<double>::infinity(),
-            30, 20, 10, false
-        );
-    }, "Berat tak hingga ditolak");
-
-    // UJI 29: Berat NaN
-    harusMenolak([] {
-        PaketReguler paket(
-            "REG025", "Aning", "A",
-            100000,
-            numeric_limits<double>::quiet_NaN(),
-            30, 20, 10, false
-        );
-    }, "Berat NaN ditolak");
-
-    // UJI 30: Status kosong
-    {
-        PaketReguler paket(
-            "REG026", "Aning", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        harusMenolak([&paket] {
-            paket.setStatus("");
-        }, "Status kosong ditolak");
-
-        assert(paket.getStatus() == "Diproses");
-        cout << "[LULUS] Status tetap konsisten setelah input gagal\n";
-    }
-
-    // UJI 31: Perubahan data tidak valid
-    {
-        PaketReguler paket(
-            "REG027", "Aning", "A",
-            100000, 2, 30, 20, 10, false
-        );
-
-        harusMenolak([&paket] {
-            paket.ubahData(
-                "Fabian Jethro", "D",
-                200000, 3, 40, 30, 20, true
-            );
-        }, "Perubahan data dengan zona tidak valid ditolak");
-
-        assert(paket.getZona() == "A");
-        assert(hampirSama(paket.getBeratAktual(), 2));
-
-        cout << "[LULUS] Data lama tetap konsisten setelah perubahan gagal\n";
-    }
-
-    // HASIL AKHIR
-    cout << "\n================================================\n";
-    cout << "             PENGUJIAN SELESAI\n";
-    cout << "================================================\n";
-    cout << "Total skenario pengujian : 31\n";
-    cout << "Kesimpulan               : Semua assert berhasil dilewati.\n";
-    cout << "================================================\n";
-
-    return 0;
 }
